@@ -27,4 +27,5 @@ class AccountBankStatement(models.Model):
         action["context"] = safe_eval(
             action["context"], {"active_id": self._context.get("active_id")}
         )
+        action["context"]["default_journal_id"] = self.journal_id.id
         return action
