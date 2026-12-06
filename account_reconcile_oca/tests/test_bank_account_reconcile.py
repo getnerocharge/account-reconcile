@@ -1,6 +1,6 @@
 import time
 
-from odoo import Command
+from odoo import Command, fields
 from odoo.tests import Form, tagged
 from odoo.tools import mute_logger
 
@@ -1676,6 +1676,7 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
 
     def test_reconcile_aggregate_day(self):
         self.bank_journal_euro.reconcile_aggregate = "day"
+        self.env["res.lang"]._activate_lang("en_US")
         self.env.user.lang = "en_US"
         date = time.strftime("2025-07-15")
         bank_stmt = self.acc_bank_stmt_model.create(
@@ -1699,6 +1700,7 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
 
     def test_reconcile_aggregate_week(self):
         self.bank_journal_euro.reconcile_aggregate = "week"
+        self.env["res.lang"]._activate_lang("en_US")
         self.env.user.lang = "en_US"
         date = time.strftime("2025-07-15")
         bank_stmt = self.acc_bank_stmt_model.create(
@@ -1722,6 +1724,7 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
 
     def test_reconcile_aggregate_month(self):
         self.bank_journal_euro.reconcile_aggregate = "month"
+        self.env["res.lang"]._activate_lang("en_US")
         self.env.user.lang = "en_US"
         date = time.strftime("2025-07-15")
         bank_stmt = self.acc_bank_stmt_model.create(
@@ -1742,6 +1745,34 @@ class TestReconciliationWidget(TestAccountReconciliationCommon):
         )
         self.assertEqual(bank_stmt_line.aggregate_id, 739433)
         self.assertEqual(bank_stmt_line.aggregate_name, "07/01/2025")
+
+    def test_reconcile_aggregate_no_lang(self):
+        """A user without an active language gets an installed language's format.
+
+        Odoo refuses to set an inactive language on a user, but a user can have no
+        language at all (import, RPC), and _lang_get then returns an empty record.
+        """
+        self.bank_journal_euro.reconcile_aggregate = "day"
+        self.env.user.lang = False
+        self.assertFalse(self.env["res.lang"]._lang_get(self.env.user.lang))
+        date = "2025-07-15"
+        bank_stmt_line = self.acc_bank_stmt_line_model.create(
+            {
+                "name": "testLine",
+                "journal_id": self.bank_journal_euro.id,
+                "amount": 50,
+                "date": date,
+            }
+        )
+        installed = [code for code, _name in self.env["res.lang"].get_installed()]
+        formats = {
+            fields.Date.to_date(date).strftime(
+                self.env["res.lang"]._get_data(code=code).date_format
+            )
+            for code in installed
+        }
+        self.assertEqual(bank_stmt_line.aggregate_id, 739447)
+        self.assertIn(bank_stmt_line.aggregate_name, formats)
 
     def test_add_statement(self):
         bank_stmt_line_01 = self.acc_bank_stmt_line_model.create(

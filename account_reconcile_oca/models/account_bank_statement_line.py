@@ -12,6 +12,7 @@ from odoo import Command, api, fields, models, tools
 from odoo.exceptions import UserError
 from odoo.models import Query
 from odoo.tools import SQL, float_compare, float_is_zero
+from odoo.tools.misc import get_lang
 
 
 class AccountBankStatementLine(models.Model):
@@ -128,7 +129,9 @@ class AccountBankStatementLine(models.Model):
 
     @api.model
     def _reconcile_aggregate_map(self):
-        lang = self.env["res.lang"]._lang_get(self.env.user.lang)
+        # get_lang falls back to an installed language when the user's language is
+        # not active (anymore), instead of an empty record without date format.
+        lang = get_lang(self.env, self.env.user.lang)
         week_start = rrule.weekday(int(lang.week_start) - 1)
         return {
             False: lambda s: (False, False),
