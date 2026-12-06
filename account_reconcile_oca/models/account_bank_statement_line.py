@@ -129,8 +129,9 @@ class AccountBankStatementLine(models.Model):
 
     @api.model
     def _reconcile_aggregate_map(self):
-        # get_lang falls back to an installed language when the user's language is
-        # not active (anymore), instead of an empty record without date format.
+        # get_lang falls back to an installed language when the user has no active
+        # language (for example none at all), instead of an empty record without
+        # date format.
         lang = get_lang(self.env, self.env.user.lang)
         week_start = rrule.weekday(int(lang.week_start) - 1)
         return {
